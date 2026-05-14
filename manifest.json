@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Package Picker",
+  "description": "Automatically selects your preferred package manager on documentation pages.",
+  "version": "0.2.0",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["shared.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Package Picker",
+    "default_popup": "popup.html"
+  }
+}

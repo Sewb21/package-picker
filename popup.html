@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Package Picker</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <span class="header-prompt">$</span>
+        <h1>package-picker</h1>
+      </header>
+
+      <fieldset class="manager-group" aria-label="Preferred package manager">
+        <label class="manager-option" data-manager="npm">
+          <input type="radio" name="manager" value="npm" />
+          <span class="manager-name">npm</span>
+        </label>
+        <label class="manager-option" data-manager="pnpm">
+          <input type="radio" name="manager" value="pnpm" />
+          <span class="manager-name">pnpm</span>
+        </label>
+        <label class="manager-option" data-manager="yarn">
+          <input type="radio" name="manager" value="yarn" />
+          <span class="manager-name">yarn</span>
+        </label>
+        <label class="manager-option" data-manager="bun">
+          <input type="radio" name="manager" value="bun" />
+          <span class="manager-name">bun</span>
+        </label>
+      </fieldset>
+    </main>
+
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
