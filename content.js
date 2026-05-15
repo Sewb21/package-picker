@@ -10,6 +10,7 @@
   const { storageKey, defaultManager, managers } = globalThis.PackagePicker;
   const managerSet = new Set(managers);
   let preferredManager = defaultManager;
+  let manualOverrideManager = "";
   let observer;
   let applyTimer;
 
@@ -158,6 +159,19 @@
     );
   }
 
+  function controlFromElement(element) {
+    if (!element || !element.matches(controlSelector) || !isVisible(element)) {
+      return null;
+    }
+
+    const manager = managerFromElement(element);
+    if (!managerSet.has(manager)) {
+      return null;
+    }
+
+    return { element, manager };
+  }
+
   function nearestPackageGroup(control) {
     const explicitGroup = control.element.closest(groupSelector);
     if (explicitGroup) {
@@ -225,12 +239,17 @@
     );
   }
 
+  function getActiveManager() {
+    return manualOverrideManager || preferredManager;
+  }
+
   function applyPreferredManager() {
     let selectedCount = 0;
     const clicked = new WeakSet();
+    const activeManager = getActiveManager();
 
     for (const control of getTabControls()) {
-      if (control.manager !== preferredManager || isSelected(control.element)) {
+      if (control.manager !== activeManager || isSelected(control.element)) {
         continue;
       }
 
@@ -241,7 +260,7 @@
 
     for (const group of getPackageGroups()) {
       const preferredControls = group.controls.filter(
-        (control) => control.manager === preferredManager,
+        (control) => control.manager === activeManager,
       );
       const target =
         preferredControls.find((control) => !isSelected(control.element)) ||
@@ -267,6 +286,8 @@
     apply: applyPreferredManager,
     getGroups: getPackageGroups,
     getTabs: getTabControls,
+    getActiveManager,
+    getManualOverrideManager: () => manualOverrideManager,
     getPreferredManager: () => preferredManager,
   };
 
@@ -296,13 +317,61 @@
     });
   }
 
+  function handleManualSelection(event) {
+    if (!event.isTrusted) {
+      return;
+    }
+
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    const element = target.closest(controlSelector);
+    const control = controlFromElement(element);
+    if (!control || !nearestPackageGroup(control)) {
+      return;
+    }
+
+    if (
+      event.type === "keydown" &&
+      ![
+        "Enter",
+        " ",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+      ].includes(event.key)
+    ) {
+      return;
+    }
+
+    manualOverrideManager = control.manager;
+    window.clearTimeout(applyTimer);
+    scheduleApply();
+  }
+
+  function startManualOverrideListener() {
+    for (const eventName of ["click", "change", "input", "keydown"]) {
+      document.addEventListener(eventName, handleManualSelection, true);
+    }
+  }
+
   function setPreferredManager(manager) {
-    preferredManager = managerSet.has(manager) ? manager : defaultManager;
+    const nextManager = managerSet.has(manager) ? manager : defaultManager;
+    if (nextManager !== preferredManager) {
+      manualOverrideManager = "";
+    }
+    preferredManager = nextManager;
     scheduleApply();
   }
 
   chrome.storage.sync.get({ [storageKey]: defaultManager }, (items) => {
     setPreferredManager(items[storageKey]);
+    startManualOverrideListener();
     startObserver();
     window.setTimeout(applyPreferredManager, INITIAL_APPLY_DELAY_MS);
     window.setTimeout(applyPreferredManager, FOLLOWUP_APPLY_DELAY_MS);
